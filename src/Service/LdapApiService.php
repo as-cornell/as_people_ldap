@@ -162,12 +162,16 @@ class LdapApiService {
         // Connect to LDAP server.
         $link_identifier = ldap_connect($resolved_address);
 
+        // ldap_connect() returns FALSE when libldap cannot set up the
+        // connection at all, for example when LDAPTLS_CACERT names a missing
+        // file. There is no connection to pass to ldap_error() then, and on
+        // PHP 8 ldap_error(FALSE) throws a TypeError that breaks the page.
         if (!$link_identifier) {
           if ($showdebug) {
-            echo 'Unable to connect - ' . ldap_error($link_identifier) . PHP_EOL;
+            echo 'Unable to connect to ' . $setting['host'] . PHP_EOL;
           }
-          $this->logger->error('Unable to connect to LDAP server: @error', [
-            '@error' => ldap_error($link_identifier),
+          $this->logger->error('Unable to set up an LDAP connection to @host. Check the LDAPTLS_* settings and that the CA file exists.', [
+            '@host' => $setting['host'],
           ]);
           continue;
         }
